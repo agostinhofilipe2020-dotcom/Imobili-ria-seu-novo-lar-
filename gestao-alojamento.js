@@ -258,8 +258,17 @@
       (r.data.length ? r.data.map(function (g) { return '<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>' + esc(g.nome || "Sem nome") + '</b><div class="mut">' + esc(g.email || "") + '</div></div><button class="btn out" type="button" data-r="' + g.utilizador_id + '">Remover</button></div>'; }).join("") : '<div class="box mut">Ainda não há gerentes.</div>') +
       '<form class="box" id="gg" novalidate><div class="fld"><label for="ge2">E-mail da conta do gerente</label><input id="ge2" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div><div class="msg" id="gm3" role="alert"></div><button class="btn" type="submit" style="width:100%">Adicionar gerente</button></form>';
     p.onclick = async function (e) {
-      var b = e.target.closest("button[data-r]"); if (!b || !confirm("Remover este gerente?")) return;
-      var x = await sb.rpc("remover_gestor", { p_alojamento: a.id, p_utilizador: b.dataset.r }); if (x.error) alert(falha(x.error)); else gerentes(a);
+      var b = e.target.closest("button[data-r]"); if (!b) return;
+      if (!b.dataset.ok) {   // 1.º toque: pede confirmação no próprio botão (sem janelas do navegador)
+        b.dataset.ok = "1"; b.textContent = "Toca outra vez para remover"; b.style.cssText = "border-color:#B42318;color:#B42318";
+        setTimeout(function () { if (b.isConnected) { delete b.dataset.ok; b.textContent = "Remover"; b.removeAttribute("style"); } }, 4000);
+        return;
+      }
+      var uid = b.dataset.r, x; b.disabled = true; b.textContent = "A remover…";
+      try { x = await sb.rpc("remover_gestor", { p_alojamento: a.id, p_utilizador: uid }); } catch (err) { x = { error: { message: String(err) } }; }
+      if (x.error) { b.disabled = false; b.textContent = "Remover"; b.removeAttribute("style"); delete b.dataset.ok; msg("gm3", "Não foi possível remover: " + x.error.message); return; }
+      await gerentes(a);
+      if ($("pt") && $("pt").querySelector('button[data-r="' + uid + '"]')) msg("gm3", "O servidor respondeu sem remover este gerente. Envia-me esta mensagem para eu corrigir.");
     };
     $("gg").onsubmit = async function (e) {
       e.preventDefault(); var em = $("ge2").value.trim();
