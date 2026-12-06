@@ -38,7 +38,7 @@
     var h = crumb() + '<h1>Meus alojamentos</h1><a class="btn" href="#/alojamento-novo" style="width:100%;margin-bottom:14px">+ Registar estabelecimento</a>';
     if (r.error) { A.innerHTML = h + '<div class="box msg">' + esc(falha(r.error)) + "</div>"; return; }
     A.innerHTML = h + (r.data.length ? r.data.map(function (a) {
-      return '<div class="box"><h3 style="margin:0">' + esc(a.nome) + '</h3><div class="mut">' + esc(AJ.TIPO[a.tipo] || "") + " · " + esc(a.municipio) + ", " + esc(a.provincia) + '</div><div style="margin:8px 0"><span class="tag" style="position:static;display:inline-block">' + esc(EST[a.estado] || a.estado) + '</span></div><div class="row" style="grid-template-columns:1fr 1fr"><a class="btn" href="#/gerir-alojamento/' + a.id + '">Gerir</a><a class="btn out" href="#/alojamento/' + a.id + '">Ver página</a></div></div>';
+      return '<div class="box"><h3 style="margin:0">' + esc(a.nome) + '</h3><div class="mut">' + esc(AJ.TIPO[a.tipo] || "") + " · " + esc(a.municipio) + ", " + esc(a.provincia) + '</div><div style="margin:8px 0"><span class="tag" style="position:static;display:inline-block">' + esc(EST[a.estado] || a.estado) + '</span></div><a class="btn" href="#/gerir-alojamento/' + a.id + '/disp" style="width:100%">Atualizar disponibilidade</a><div class="row" style="grid-template-columns:1fr 1fr;margin-top:8px"><a class="btn out" href="#/gerir-alojamento/' + a.id + '">Gerir</a><a class="btn out" href="#/alojamento/' + a.id + '">Ver página</a></div></div>';
     }).join("") : '<div class="box mut">Ainda não registaste nenhum estabelecimento. Hotéis, hospedarias, pensões e apartamentos turísticos podem publicar de forma gratuita.</div>');
   }
 
@@ -275,7 +275,7 @@
     if (h === "/meus-alojamentos") meus();
     else if (h === "/alojamento-novo") form();
     else if ((m = h.match(/^\/alojamento-editar\/(.+)$/))) form(m[1]);
-    else painel(h.slice(18));
+    else { m = h.match(/^\/gerir-alojamento\/([^\/]+)(?:\/([a-z]+))?$/); if (!m) return false; if (m[2] && TABS.some(function (t) { return t[0] === m[2]; })) TAB = m[2]; painel(m[1]); }
     return true;
   }, admin: admin };
 })();

@@ -34,7 +34,7 @@
   function lista() {
     css();
     var P = Object.keys(ANG.mun);
-    A.innerHTML = sw("a") + '<h1>Alojamento em Angola</h1><p class="mut" style="margin:0 0 6px">Hotéis, hospedarias, pensões e apartamentos turísticos.</p><a class="btn out" href="#/alojamento-novo" style="width:100%;margin:6px 0">Tenho um estabelecimento: registar</a><button class="btn out" id="ftg" type="button" style="width:100%;margin:8px 0" aria-expanded="false">Filtros</button>' +
+    A.innerHTML = sw("a") + '<h1>Alojamento em Angola</h1><p class="mut" style="margin:0 0 6px">Hotéis, hospedarias, pensões e apartamentos turísticos.</p><div class="row" style="grid-template-columns:'+(U?"1fr 1fr":"1fr")+';margin:6px 0"><a class="btn out" href="#/alojamento-novo">Registar o meu estabelecimento</a>'+(U?'<a class="btn out" href="#/meus-alojamentos">Meus alojamentos</a>':"")+'</div><button class="btn out" id="ftg" type="button" style="width:100%;margin:8px 0" aria-expanded="false">Filtros</button>' +
       '<div class="rl"><form class="box fp" id="fp"><h2>Filtros</h2>' +
       '<div class="fld"><label for="ap">Província</label><select id="ap"><option value="">Todas</option>' + P.map(function (p) { return "<option>" + esc(p) + "</option>"; }).join("") + "</select></div>" +
       '<div class="fld"><label for="am">Município</label><input id="am" placeholder="Ex.: Talatona" list="aml" autocomplete="off"><datalist id="aml"></datalist></div>' +
@@ -118,6 +118,14 @@
     if ($("ag")) $("ag").onclick = function (e) { if (e.target.tagName === "IMG" && $("amg")) $("amg").src = e.target.src; };
     ev(id, "visita");
     contacto(a);
+    if (typeof U !== "undefined" && U) {
+      var pg = await sb.rpc("pode_gerir_alojamento", { p_id: id }), cr = A.querySelector(".crumb");
+      if (pg.data === true && cr && $("ctb")) {
+        var bn = document.createElement("div"); bn.className = "box"; bn.style.cssText = "border:2px solid var(--g)";
+        bn.innerHTML = "<b>Este estabelecimento é teu</b>" + (a.estado !== "publicado" ? '<div class="mut">Estado: ' + esc(a.estado) + "</div>" : "") + '<a class="btn" href="#/gerir-alojamento/' + id + '/disp" style="width:100%;margin-top:10px">Atualizar disponibilidade</a><div class="row" style="grid-template-columns:1fr 1fr;margin-top:8px"><a class="btn out" href="#/gerir-alojamento/' + id + '/quartos">Quartos e preços</a><a class="btn out" href="#/alojamento-editar/' + id + '">Editar dados</a></div>';
+        cr.parentNode.insertBefore(bn, cr.nextSibling);
+      }
+    }
   }
 
   async function contacto(a) {
@@ -136,7 +144,24 @@
     if ($("at2")) $("at2").onclick = function () { ev(a.id, "telefone"); };
   }
 
-  window.ALOJ = { sw: sw, SERV: SERV, TIPO: TIPO, CAT: CAT, rota: function (h) {
+  function hero() {
+    var b = "display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;font-weight:600;text-decoration:none;";
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px"><a href="#/" style="' + b + 'background:#fff;color:var(--gd)">' + ico("home") + 'Imóveis</a><a href="#/alojamentos" style="' + b + 'background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55)">' + ico("bed") + 'Hotéis e Alojamento <span style="background:#FBBF24;color:#111827;border-radius:999px;font-size:11px;padding:1px 7px">Novo</span></a></div>';
+  }
+  async function home(el) {
+    if (!el) return;
+    var r = await sb.from("alojamentos").select("id,tipo,nome,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)").eq("estado", "publicado")
+      .order("ordem", { referencedTable: "alojamento_fotografias" }).limit(1, { referencedTable: "alojamento_fotografias" }).order("criado", { ascending: false }).limit(4);
+    if (!document.body.contains(el)) return;
+    var lk = 'style="color:var(--g);font-weight:600"';
+    if (r.error || !r.data || !r.data.length) {
+      el.innerHTML = '<div class="box" style="margin-top:22px"><h2 style="margin:0 0 4px">Hotéis, hospedarias e pensões</h2><p class="mut" style="margin:0 0 12px">Encontra onde ficar em Angola, ou publica o teu estabelecimento de forma gratuita.</p><div class="row" style="grid-template-columns:1fr 1fr"><a class="btn" href="#/alojamentos">Ver alojamentos</a><a class="btn out" href="#/alojamento-novo">Registar o meu</a></div></div>';
+      return;
+    }
+    el.innerHTML = '<div class="sh" style="margin-top:22px"><h2>Alojamento</h2><a href="#/alojamentos" ' + lk + '>Ver todos →</a></div><div class="grid">' + r.data.map(card).join("") + '</div><p class="mut" style="margin:10px 0 0">Tens um hotel, hospedaria ou pensão? <a href="#/alojamento-novo" ' + lk + '>Regista-o de forma gratuita</a>.</p>';
+  }
+
+  window.ALOJ = { sw: sw, hero: hero, home: home, SERV: SERV, TIPO: TIPO, CAT: CAT, rota: function (h) {
     if (h === "/alojamentos") { lista(); return true; }
     if (h.indexOf("/alojamento/") === 0) { detalhe(h.slice(12)); return true; }
     return false;
