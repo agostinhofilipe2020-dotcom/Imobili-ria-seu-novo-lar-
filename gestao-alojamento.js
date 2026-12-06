@@ -57,6 +57,7 @@
     A.innerHTML = crumb(id ? "Dados" : "Novo") + "<h1>" + (id ? "Dados do estabelecimento" : "Registar estabelecimento") + "</h1>" +
       '<form class="box" id="gf" novalidate><div class="fld"><label for="gt">Tipo de estabelecimento</label><select id="gt"><option value="">Escolher…</option>' + Object.keys(AJ.TIPO).map(function (k) { return '<option value="' + k + '">' + AJ.TIPO[k] + "</option>"; }).join("") + "</select></div>" +
       '<div class="fld"><label for="gn">Nome comercial</label><input id="gn" maxlength="100" autocomplete="organization"></div>' +
+      '<div class="fld"><label for="gl">Logotipo (aparece no teu anúncio)</label>' + (E.logotipo ? '<img src="' + SB_URL + "/storage/v1/object/public/avatares/" + E.logotipo.split("/").map(encodeURIComponent).join("/") + '" alt="" style="width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin-bottom:8px">' : "") + '<input id="gl" type="file" accept="image/*"></div>' +
       '<div class="fld"><label for="gr">Nome do responsável</label><input id="gr" autocomplete="name"></div>' +
       '<div class="fld"><label for="gp">Província</label><select id="gp"><option value="">Escolher…</option>' + P.map(function (p) { return "<option>" + esc(p) + "</option>"; }).join("") + "</select></div>" +
       '<div class="fld"><label for="gm">Município</label><input id="gm" list="gml" autocomplete="off"><datalist id="gml"></datalist></div>' +
@@ -86,6 +87,15 @@
       if (id) x = await sb.from("alojamentos").update(d).eq("id", id);
       else { x = await sb.from("alojamentos").insert(Object.assign({ dono_id: U.id, estado: "publicado" }, d)).select("id").single(); if (x.data) aid = x.data.id; }
       if (!x.error) x = await sb.from("alojamentos_contacto").upsert({ alojamento_id: aid, telefone: h || null, whatsapp: w || null }, { onConflict: "alojamento_id" });
+      var lf = $("gl").files && $("gl").files[0];
+      if (!x.error && lf) {
+        try {
+          var lb = await cmp(lf, 512, .9), lp = U.id + "/aloj-" + aid + "-" + Date.now() + ".jpg", lu = await sb.storage.from("avatares").upload(lp, lb, { contentType: "image/jpeg", cacheControl: "31536000" });
+          if (lu.error) throw lu.error;
+          var lq = await sb.from("alojamentos").update({ logotipo: lp }).eq("id", aid); if (lq.error) throw lq.error;
+          if (E.logotipo) sb.storage.from("avatares").remove([E.logotipo]);
+        } catch (er) { x = { error: { message: "Os dados foram guardados, mas o logotipo não: " + (er.message || er) } }; }
+      }
       $("gok").disabled = false;
       if (x.error) { msg("gm2", falha(x.error)); return; }
       TAB = id ? "dados" : "quartos"; location.hash = "#/gerir-alojamento/" + aid;

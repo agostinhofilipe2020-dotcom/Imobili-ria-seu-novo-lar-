@@ -27,7 +27,7 @@
 
   function card(a) {
     var f = (a.alojamento_fotografias || [])[0];
-    return '<article class="pc"><a class="pl" href="#/alojamento/' + a.id + '"><div class="ph">' + (f ? "<img " + tAttr(f.caminho) + ' loading="lazy" decoding="async" alt="">' : "") + '<span class="tag">' + esc(TIPO[a.tipo] || "") + '</span></div><div class="cb"><h3>' + esc(a.nome) + '</h3><div class="mut">' + esc(a.municipio) + ", " + esc(a.provincia) + '</div><div class="ft">' + disp(a.livres_total, a.disponibilidade_em) + '</div><div class="p">' + (a.preco_desde != null ? "Desde " + kz(a.preco_desde) + " / noite" : "Preço sob consulta") + "</div></div></a></article>";
+    return '<article class="pc"><a class="pl" href="#/alojamento/' + a.id + '"><div class="ph">' + (f ? "<img " + tAttr(f.caminho) + ' loading="lazy" decoding="async" alt="">' : "") + '<span class="tag">' + esc(TIPO[a.tipo] || "") + '</span></div><div class="cb"><div style="display:flex;gap:8px;align-items:center">' + logo(a.logotipo, a.nome, 34) + '<h3 style="margin:0">' + esc(a.nome) + '</h3></div><div class="mut">' + esc(a.municipio) + ", " + esc(a.provincia) + '</div><div class="ft">' + disp(a.livres_total, a.disponibilidade_em) + '</div><div class="p">' + (a.preco_desde != null ? "Desde " + kz(a.preco_desde) + " / noite" : "Preço sob consulta") + "</div></div></a></article>";
   }
 
   /* ---------- LISTA + FILTROS ---------- */
@@ -66,7 +66,7 @@
     var rs = $("rs"); if (!rs) return;
     rs.innerHTML = '<div class="box mut">A procurar…</div>';
     var cj = F.pmin || F.pmax || F.cap, p = F.page || 1,
-      q = sb.from("alojamentos").select("id,tipo,nome,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)" + (cj ? ",quartos!inner(id)" : ""), { count: "exact" }).eq("estado", "publicado")
+      q = sb.from("alojamentos").select("id,tipo,nome,logotipo,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)" + (cj ? ",quartos!inner(id)" : ""), { count: "exact" }).eq("estado", "publicado")
         .order("ordem", { referencedTable: "alojamento_fotografias" }).limit(1, { referencedTable: "alojamento_fotografias" });
     if (F.prov) q = q.eq("provincia", F.prov);
     if (F.mun) q = q.ilike("municipio", "%" + F.mun.replace(/[%_,()]/g, "") + "%");
@@ -103,7 +103,7 @@
     A.innerHTML = '<div class="crumb"><a href="#/">Início</a> › <a href="#/alojamentos">Alojamento</a> › ' + esc(a.nome) + "</div>" +
       '<div class="alm ph" style="aspect-ratio:16/10">' + (fs[0] ? '<img id="amg" src="' + foto(fs[0].caminho) + '" alt="' + esc(a.nome) + '">' : "") + "</div>" +
       (fs.length > 1 ? '<div class="alg" id="ag">' + fs.map(function (f) { return '<img src="' + foto(f.caminho) + '" alt="" loading="lazy">'; }).join("") + "</div>" : "") +
-      '<div class="box" style="margin-top:14px"><span class="alchip">' + esc(TIPO[a.tipo] || "") + "</span><h1 style=\"margin:4px 0\">" + esc(a.nome) + '</h1><div class="mut">' + esc(a.municipio) + ", " + esc(a.provincia) + (a.endereco ? " · " + esc(a.endereco) : "") + '</div><div class="ft" style="margin-top:8px">' + disp(a.livres_total, a.disponibilidade_em) + '</div><div class="p" style="margin-top:4px">' + (a.preco_desde != null ? "Desde " + kz(a.preco_desde) + " / noite" : "Preço sob consulta") + "</div></div>" +
+      '<div class="box" style="margin-top:14px"><div style="display:flex;gap:12px;align-items:center">' + logo(a.logotipo, a.nome, 64) + '<div><span class="alchip">' + esc(TIPO[a.tipo] || "") + "</span><h1 style=\"margin:4px 0\">" + esc(a.nome) + '</h1></div></div><div class="mut" style="margin-top:6px">' + esc(a.municipio) + ", " + esc(a.provincia) + (a.endereco ? " · " + esc(a.endereco) : "") + '</div><div class="ft" style="margin-top:8px">' + disp(a.livres_total, a.disponibilidade_em) + '</div><div class="p" style="margin-top:4px">' + (a.preco_desde != null ? "Desde " + kz(a.preco_desde) + " / noite" : "Preço sob consulta") + "</div></div>" +
       '<button class="btn out" id="ash" type="button" style="width:100%;margin-bottom:12px">Partilhar este alojamento</button>' +
       '<div class="box" id="ct"><h2 style="margin-top:0">Contactos</h2><div id="ctb" class="mut">A carregar…</div></div>' +
       (a.descricao ? '<div class="box"><h2 style="margin-top:0">Sobre</h2><p style="white-space:pre-line;margin:0">' + esc(a.descricao) + "</p></div>" : "") +
@@ -119,13 +119,8 @@
     if ($("ag")) $("ag").onclick = function (e) { if (e.target.tagName === "IMG" && $("amg")) $("amg").src = e.target.src; };
     ev(id, "visita");
     contacto(a);
-    $("ash").onclick = async function () {
-      var b = this, u = location.origin + "/#/alojamento/" + id, t = a.nome + " · " + a.municipio + (a.preco_desde != null ? " · desde " + kz(a.preco_desde) + " / noite" : "");
-      try {
-        if (navigator.share) { await navigator.share({ title: a.nome, text: t, url: u }); return; }
-        await navigator.clipboard.writeText(t + "\n" + u); b.textContent = "Link copiado ✓"; setTimeout(function () { b.textContent = "Partilhar este alojamento"; }, 2000);
-      } catch (e) {}
-    };
+    $("ash").onclick = function () { partilhar(a, fs, this); };
+    if (typeof ldImg === "function") cartaoAloj(a, fs).then(function (b) { a._cb = b; }).catch(function () {});
     $("adn").onclick = async function () {
       if (typeof U === "undefined" || !U) { location.hash = "#/entrar"; return; }
       var m = prompt("Motivo da denúncia:"); if (!m) return;
@@ -167,7 +162,7 @@
   }
   async function home(el) {
     if (!el) return;
-    var r = await sb.from("alojamentos").select("id,tipo,nome,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)").eq("estado", "publicado")
+    var r = await sb.from("alojamentos").select("id,tipo,nome,logotipo,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)").eq("estado", "publicado")
       .order("ordem", { referencedTable: "alojamento_fotografias" }).limit(1, { referencedTable: "alojamento_fotografias" }).order("criado", { ascending: false }).limit(4);
     if (!document.body.contains(el)) return;
     var lk = 'style="color:var(--g);font-weight:600"';
@@ -176,6 +171,77 @@
       return;
     }
     el.innerHTML = '<div class="sh" style="margin-top:22px"><h2>Alojamento</h2><a href="#/alojamentos" ' + lk + '>Ver todos →</a></div><div class="grid">' + r.data.map(card).join("") + '</div><p class="mut" style="margin:10px 0 0">Tens um hotel, hospedaria ou pensão? <a href="#/alojamento-novo" ' + lk + '>Regista-o de forma gratuita</a>.</p>';
+  }
+
+
+  /* ---------- logótipo, perfil do anunciante e partilha com imagem ---------- */
+  function avp(p) { return SB_URL + "/storage/v1/object/public/avatares/" + String(p).split("/").map(encodeURIComponent).join("/"); }
+  function logo(p, nome, s) {
+    var b = "width:" + s + "px;height:" + s + "px;border-radius:50%;flex:none;";
+    return p ? '<img src="' + avp(p) + '" alt="" loading="lazy" style="' + b + 'object-fit:cover;border:1px solid var(--line)">'
+      : '<span aria-hidden="true" style="' + b + 'background:var(--g);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:' + Math.round(s * .45) + 'px">' + esc(String(nome || "?").trim().charAt(0).toUpperCase()) + "</span>";
+  }
+  var PC = {}, PQ = 0;
+  function avHtml(p, big) {
+    var nm = p.nome || "Anunciante", im = logo(p.foto, nm, big ? 52 : 22),
+      tag = [p.tipo_conta === "profissional" ? "Profissional" : "", p.verificado ? "Verificado ✓" : ""].filter(Boolean).join(" · ");
+    return big ? '<div style="display:flex;align-items:center;gap:12px;margin:12px 0 0">' + im + "<div><b>" + esc(nm) + '</b><div class="mut">' + (tag || "Anunciante particular") + "</div></div></div>"
+      : '<div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px">' + im + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>' + esc(nm) + "</b>" + (p.verificado ? " ✓" : "") + "</span></div>";
+  }
+  async function preenche() {
+    var els = [].slice.call(document.querySelectorAll(".adv[data-u]:not([data-d])")).filter(function (e) { return e.dataset.u; });
+    if (!els.length) return;
+    var need = []; els.forEach(function (e) { if (!(e.dataset.u in PC) && need.indexOf(e.dataset.u) < 0) need.push(e.dataset.u); });
+    for (var k = 0; k < need.length; k += 50) {
+      var ch = need.slice(k, k + 50), r = await sb.rpc("perfis_publicos", { p_ids: ch });
+      ch.forEach(function (id) { PC[id] = null; });
+      if (!r.error) (r.data || []).forEach(function (p) { PC[p.id] = p; });
+    }
+    els.forEach(function (e) { e.dataset.d = "1"; var p = PC[e.dataset.u]; if (p) e.innerHTML = avHtml(p, e.classList.contains("adv-big")); });
+  }
+  if (typeof MutationObserver !== "undefined") new MutationObserver(function () { clearTimeout(PQ); PQ = setTimeout(preenche, 60); }).observe(document.documentElement, { childList: true, subtree: true });
+
+  async function cartaoAloj(a, fs) {
+    var W = 1080, H = 1350, PH = 780, F = "Inter,Arial,sans-serif", c = document.createElement("canvas"), x = c.getContext("2d"),
+      ph = fs && fs[0] ? await ldImg(foto(fs[0].caminho), true) : null, lg = await ldImg("logo-escuro.png", false), em = a.logotipo ? await ldImg(avp(a.logotipo), true) : null;
+    c.width = W; c.height = H; x.textBaseline = "alphabetic";
+    function tx(t, px, wt, col, X, Y, max, al) {
+      x.font = wt + " " + px + "px " + F; var s = px;
+      while (x.measureText(t).width > max && s > px * .6) { s -= 4; x.font = wt + " " + s + "px " + F; }
+      while (x.measureText(t).width > max && t.length > 4) t = t.slice(0, -2);
+      if (x.measureText(t).width > max) return; x.fillStyle = col; x.textAlign = al || "left"; x.fillText(t, X, Y);
+    }
+    x.fillStyle = "#065F46"; x.fillRect(0, 0, W, H);
+    if (ph) { var r = Math.max(W / ph.width, PH / ph.height), w = ph.width * r, h = ph.height * r; x.save(); x.beginPath(); x.rect(0, 0, W, PH); x.clip(); x.drawImage(ph, (W - w) / 2, (PH - h) / 2, w, h); x.restore(); }
+    else { x.fillStyle = "#087F5B"; x.fillRect(0, 0, W, PH); }
+    var g = x.createLinearGradient(0, PH - 220, 0, PH); g.addColorStop(0, "rgba(6,95,70,0)"); g.addColorStop(1, "rgba(6,95,70,1)"); x.fillStyle = g; x.fillRect(0, PH - 220, W, 220);
+    var tg = (TIPO[a.tipo] || "Alojamento").toUpperCase(); x.font = "700 34px " + F; var tw = x.measureText(tg).width + 60;
+    x.fillStyle = "#D1FAE5"; x.beginPath(); x.moveTo(82, 44); x.arcTo(48 + tw, 44, 48 + tw, 112, 34); x.arcTo(48 + tw, 112, 48, 112, 34); x.arcTo(48, 112, 48, 44, 34); x.arcTo(48, 44, 48 + tw, 44, 34); x.closePath(); x.fill();
+    x.fillStyle = "#065F46"; x.textAlign = "left"; x.fillText(tg, 78, 91);
+    if (em) { x.save(); x.beginPath(); x.arc(W - 120, 104, 70, 0, Math.PI * 2); x.closePath(); x.fillStyle = "#fff"; x.fill(); x.clip(); var q = Math.max(140 / em.width, 140 / em.height); x.drawImage(em, W - 120 - em.width * q / 2, 104 - em.height * q / 2, em.width * q, em.height * q); x.restore(); }
+    tx(a.preco_desde != null ? "Desde " + kz(a.preco_desde) : "Preço sob consulta", 100, "800", "#FFFFFF", 64, 905, 952);
+    tx(a.nome, 54, "700", "#FFFFFF", 64, 985, 952);
+    tx((TIPO[a.tipo] || "Alojamento") + " · " + [a.municipio, a.provincia].filter(Boolean).join(", "), 38, "600", "#D1FAE5", 64, 1050, 952);
+    if (a.livres_total != null) tx(a.livres_total > 0 ? a.livres_total + (a.livres_total === 1 ? " quarto livre" : " quartos livres") : "Sem quartos livres", 36, "500", "#FFFFFF", 64, 1112, 952);
+    x.fillStyle = "#087F5B"; x.fillRect(64, 1180, 952, 3);
+    if (lg) { var lh = 72, lw = lg.width * lh / lg.height; if (lw > 520) { lw = 520; lh = lg.height * lw / lg.width; } x.drawImage(lg, 64, 1215 + (72 - lh) / 2, lw, lh); } else tx("SEU NOVO LAR", 44, "800", "#FFFFFF", 64, 1265, 520);
+    tx("Ver alojamento", 36, "700", "#6EE7B7", 1016, 1265, 360, "right");
+    return new Promise(function (ok) { try { c.toBlob(ok, "image/jpeg", .88); } catch (e) { ok(null); } });
+  }
+  async function partilhar(a, fs, btn) {
+    var u = location.origin + "/#/alojamento/" + a.id, t = a.nome + " · " + a.municipio + (a.preco_desde != null ? " · desde " + kz(a.preco_desde) + " / noite" : ""), txt = t + "\n" + u, ih = btn.textContent;
+    try {
+      if (!a._cb && typeof ldImg === "function") { btn.disabled = true; btn.textContent = "A preparar…"; a._cb = await cartaoAloj(a, fs); btn.disabled = false; btn.textContent = ih; }
+      if (a._cb && navigator.share) {
+        var f = new File([a._cb], "alojamento.jpg", { type: "image/jpeg" });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          try { await navigator.share({ files: [f], text: txt }); return; }
+          catch (e) { if (e && e.name === "AbortError") return; if (e && e.name === "NotAllowedError") { btn.textContent = "Toca outra vez para enviar"; return; } }
+        }
+      }
+      if (navigator.share) { await navigator.share({ title: a.nome, text: t, url: u }); return; }
+      await navigator.clipboard.writeText(txt); btn.textContent = "Link copiado ✓"; setTimeout(function () { btn.textContent = ih; }, 2000);
+    } catch (e) { btn.disabled = false; if (btn.textContent === "A preparar…") btn.textContent = ih; }
   }
 
   window.ALOJ = { sw: sw, hero: hero, home: home, SERV: SERV, TIPO: TIPO, CAT: CAT, rota: function (h) {
