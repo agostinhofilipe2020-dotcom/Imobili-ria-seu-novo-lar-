@@ -3,12 +3,12 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); },
     EST = { publicado: "Publicado", rascunho: "Rascunho", encerrado: "Oculto", denunciado: "Em análise (denúncia)", correcao_solicitada: "Correção solicitada", suspenso: "Suspenso", removido: "Removido" },
-    BLOQ = ["denunciado", "suspenso", "removido"], RM = {}, AJ = null, TAB = "geral";
+    BLOQ = ["denunciado", "suspenso", "removido"], RM = {}, AJ = null, TAB = "disp";
 
   function css() {
     if ($("glcss")) return;
     var s = document.createElement("style"); s.id = "glcss";
-    s.textContent = ".gt{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}.gt button,.gc button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap;cursor:pointer}.gt button[aria-pressed=true],.gc button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}.gc{display:flex;flex-wrap:wrap;gap:6px}.gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.gk div{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:var(--sh)}.gk b{display:block;font-size:24px;color:var(--g)}.gb{display:flex;align-items:flex-end;gap:2px;height:70px}.gb i{flex:1;background:var(--g);border-radius:3px 3px 0 0;min-height:2px}.gn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}.gn b{display:block;font-size:22px}.gm{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.gm .btn{min-height:46px}.gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.gp img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}";
+    s.textContent = ".gt{display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding-bottom:2px}.gt button,.gc button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;white-space:nowrap;cursor:pointer}.gt button[aria-pressed=true],.gc button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}.gc{display:flex;flex-wrap:wrap;gap:6px}.gk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}.gk div{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:var(--sh)}.gk b{display:block;font-size:24px;color:var(--g)}.gb{display:flex;align-items:flex-end;gap:2px;height:70px}.gb i{flex:1;background:var(--g);border-radius:3px 3px 0 0;min-height:2px}.gn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:8px 0}.gn b{display:block;font-size:22px}.gm{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.gm .btn{min-height:46px}.gp{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.gp img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.gs{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}.gs>div{text-align:center}.gs>div b{font-size:46px;line-height:1}.gsb{width:76px;height:76px;border-radius:50%;border:2px solid var(--g);background:var(--card);color:var(--g);font-size:38px;line-height:1;cursor:pointer;touch-action:manipulation}.gsb:active{background:var(--g);color:#fff}";
     document.head.appendChild(s);
   }
   function dt(x) { return x ? new Date(x).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
@@ -93,7 +93,7 @@
   }
 
   /* ---------- PAINEL ---------- */
-  var TABS = [["geral", "Visão geral"], ["quartos", "Quartos"], ["disp", "Disponibilidade"], ["fotos", "Fotografias"], ["gerentes", "Gerentes"], ["dados", "Dados"]];
+  var TABS = [["disp", "Disponibilidade"], ["quartos", "Quartos e preços"], ["geral", "Estatísticas"], ["fotos", "Fotografias"], ["gerentes", "Gerentes"], ["dados", "Dados"]];
   async function painel(id) {
     css();
     A.innerHTML = '<div class="box mut">A carregar…</div>';
@@ -153,32 +153,58 @@
     };
   }
 
-  /* ----- disponibilidade (modo diário e modo movimento) ----- */
+  /* ----- disponibilidade: toque rápido (− / +), guarda sozinho ----- */
+  var PT = {};
+  function cl(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function dcard(q) {
-    var d = one(q.quarto_disponibilidade), l = d ? d.livres : q.unidades, o = d ? d.ocupados : 0, m = d ? d.manutencao : 0;
-    return '<div class="box" id="r_' + q.id + '"><b>' + esc(q.nome) + '</b> <span class="mut">· ' + q.unidades + " no total</span><div class=\"gn\"><div><b style=\"color:var(--g)\">" + l + '</b><span class="mut">Livres</span></div><div><b>' + o + '</b><span class="mut">Ocupados</span></div><div><b>' + m + '</b><span class="mut">Manutenção</span></div><div><b>' + q.unidades + '</b><span class="mut">Total</span></div></div>' +
-      '<div class="mut" style="margin-bottom:8px">' + (d ? "Atualizado em " + dt(d.atualizado_em) : "Ainda não atualizado: os visitantes veem “Disponibilidade não informada”.") + "</div>" +
-      '<div class="fld" style="margin-bottom:6px"><label for="n_' + q.id + '">Movimento: quantos quartos?</label><input id="n_' + q.id + '" type="number" min="1" value="1" inputmode="numeric"></div>' +
-      '<div class="gm"><button class="btn" data-m="entrada" data-q="' + q.id + '" type="button">Entrada de hóspede</button><button class="btn out" data-m="saida" data-q="' + q.id + '" type="button">Saída de hóspede</button><button class="btn out" data-m="manutencao" data-q="' + q.id + '" type="button">Pôr em manutenção</button><button class="btn out" data-m="fim_manutencao" data-q="' + q.id + '" type="button">Fim de manutenção</button></div>' +
-      '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Atualização do dia</summary><div class="row" style="grid-template-columns:1fr 1fr;margin-top:8px"><div class="fld"><label for="l_' + q.id + '">Livres hoje</label><input id="l_' + q.id + '" type="number" min="0" max="' + q.unidades + '" value="' + l + '" inputmode="numeric"></div><div class="fld"><label for="k_' + q.id + '">Em manutenção</label><input id="k_' + q.id + '" type="number" min="0" max="' + q.unidades + '" value="' + m + '" inputmode="numeric"></div></div><button class="btn" data-m="diario" data-q="' + q.id + '" type="button" style="width:100%">Guardar o dia</button></details>' +
-      '<div class="msg" id="e_' + q.id + '" role="alert"></div></div>';
+    var d = one(q.quarto_disponibilidade), id = q.id;
+    RM[id] = { u: q.unidades, l: d ? d.livres : q.unidades, m: d ? d.manutencao : 0, ok: null, busy: false };
+    RM[id].ok = { l: RM[id].l, m: RM[id].m };
+    return '<div class="box" id="r_' + id + '"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(q.nome) + '</b><span class="mut" id="s_' + id + '">' + (d ? "✓ " + dt(d.atualizado_em) : "Não confirmado") + "</span></div>" +
+      '<div class="gs"><button type="button" class="gsb" data-q="' + id + '" data-d="-1" aria-label="Menos um quarto livre">−</button><div><b id="v_' + id + '"></b><span class="mut">livres de ' + q.unidades + '</span></div><button type="button" class="gsb" data-q="' + id + '" data-d="1" aria-label="Mais um quarto livre">+</button></div>' +
+      '<div class="row" style="grid-template-columns:1fr 1fr"><button class="btn out" type="button" data-q="' + id + '" data-a="livre">Todos livres</button><button class="btn out" type="button" data-q="' + id + '" data-a="cheio">Todos ocupados</button></div>' +
+      '<details style="margin-top:10px"><summary class="mut" style="cursor:pointer">Em manutenção</summary><div class="gs" style="margin:8px 0 0"><button type="button" class="gsb" style="width:52px;height:52px;font-size:26px" data-q="' + id + '" data-k="-1" aria-label="Menos um em manutenção">−</button><div><b id="k_' + id + '" style="font-size:28px"></b><span class="mut">em manutenção</span></div><button type="button" class="gsb" style="width:52px;height:52px;font-size:26px" data-q="' + id + '" data-k="1" aria-label="Mais um em manutenção">+</button></div></details>' +
+      '<div class="msg" id="e_' + id + '" role="alert"></div></div>';
+  }
+  function pinta(id) {
+    var s = RM[id], v = $("v_" + id); if (!v) return;
+    v.textContent = s.l; v.style.color = s.l === 0 ? "#B42318" : "var(--g)"; $("k_" + id).textContent = s.m;
+  }
+  function agenda(id) {
+    clearTimeout(PT[id]); var st = $("s_" + id); if (st) st.textContent = "A guardar…";
+    PT[id] = setTimeout(function () { grava(id); }, 450);
+  }
+  async function grava(id) {
+    var s = RM[id]; if (!s) return;
+    if (s.busy) { agenda(id); return; }
+    var l = s.l, m = s.m; s.busy = true;
+    var x = await sb.rpc("atualizar_disponibilidade", { p_quarto: id, p_modo: "diario", p_livres: l, p_manutencao: m });
+    s.busy = false;
+    if (x.error) { s.l = s.ok.l; s.m = s.ok.m; pinta(id); msg("e_" + id, x.error.message); var st = $("s_" + id); if (st) st.textContent = "Não guardado"; return; }
+    var c = one(x.data); s.ok = { l: c.quartos_livres, m: c.quartos_manutencao };
+    if (s.l !== l || s.m !== m) { agenda(id); return; }
+    msg("e_" + id, ""); var t = $("s_" + id); if (t) t.textContent = "✓ " + dt(c.atualizado);
+  }
+  function muda(id, f) {
+    var s = RM[id]; if (!s) return; f(s);
+    s.m = cl(s.m, 0, s.u); s.l = cl(s.l, 0, s.u - s.m); pinta(id); agenda(id);
   }
   async function disp(a) {
     var r = await sb.from("quartos").select("id,nome,unidades,quarto_disponibilidade(livres,ocupados,manutencao,atualizado_em)").eq("alojamento_id", a.id).eq("ativo", true).order("criado"), p = $("pt"); if (!p) return;
     if (r.error) { p.innerHTML = '<div class="box msg">' + esc(falha(r.error)) + "</div>"; return; }
-    if (!r.data.length) { p.innerHTML = '<div class="box mut">Primeiro regista um quarto no separador “Quartos”.</div>'; return; }
-    RM = {}; r.data.forEach(function (q) { RM[q.id] = q; });
-    p.innerHTML = '<p class="mut" style="margin:0 0 10px">Usa os botões sempre que houver uma entrada ou saída, ou define os livres do dia. Os visitantes veem a data da última atualização.</p>' + r.data.map(dcard).join("");
-    p.onclick = async function (e) {
-      var b = e.target.closest("button[data-m]"); if (!b) return;
-      var id = b.dataset.q, m = b.dataset.m, args = { p_quarto: id, p_modo: m };
-      if (m === "diario") { args.p_livres = +$("l_" + id).value; args.p_manutencao = +$("k_" + id).value; } else args.p_qtd = +$("n_" + id).value || 1;
-      b.disabled = true;
-      var x = await sb.rpc("atualizar_disponibilidade", args); b.disabled = false;
-      if (x.error) { msg("e_" + id, x.error.message); return; }
-      var c = one(x.data), q = RM[id];
-      q.quarto_disponibilidade = { livres: c.quartos_livres, ocupados: c.quartos_ocupados, manutencao: c.quartos_manutencao, atualizado_em: c.atualizado };
-      $("r_" + id).outerHTML = dcard(q); msg("e_" + id, "Guardado.", true);
+    if (!r.data.length) { p.innerHTML = '<div class="box"><p class="mut" style="margin:0 0 10px">Ainda não tens quartos.</p><button class="btn" type="button" id="gnq" style="width:100%">Adicionar o primeiro quarto</button></div>'; $("gnq").onclick = function () { TAB = "quartos"; [].forEach.call($("gt2").children, function (y) { y.setAttribute("aria-pressed", y.dataset.t === TAB); }); aba(a); }; return; }
+    RM = {};
+    p.innerHTML = (r.data.length > 1 ? '<div class="row" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button class="btn" type="button" data-g="livre">Tudo livre</button><button class="btn out" type="button" data-g="cheio">Tudo ocupado</button></div>' : "") + r.data.map(dcard).join("");
+    Object.keys(RM).forEach(pinta);
+    p.onclick = function (e) {
+      var b = e.target.closest("button[data-q],button[data-g]"); if (!b) return;
+      if (b.dataset.g) { Object.keys(RM).forEach(function (id) { muda(id, function (s) { s.l = b.dataset.g === "livre" ? s.u - s.m : 0; }); }); return; }
+      var id = b.dataset.q;
+      muda(id, function (s) {
+        if (b.dataset.d) s.l += +b.dataset.d;
+        else if (b.dataset.k) s.m += +b.dataset.k;
+        else s.l = b.dataset.a === "livre" ? s.u - s.m : 0;
+      });
     };
   }
 
