@@ -1,7 +1,7 @@
 /* Seu Novo Lar · ALOJAMENTO · parte pública (pesquisa, página do estabelecimento, WhatsApp).
    Usa o cliente Supabase e os ajudantes do index.html (sb, A, esc, kz, tAttr, foto). Não altera nada de imóveis. */
 (function () {
-  var TIPO = { hotel: "Hotel", hospedaria: "Hospedaria", pensao: "Pensão", apartamento_turistico: "Apartamento turístico" },
+  var SEMLOGO = false, TIPO = { hotel: "Hotel", hospedaria: "Hospedaria", pensao: "Pensão", apartamento_turistico: "Apartamento turístico" },
     CAT = { individual: "Quarto individual", duplo: "Quarto duplo", standard: "Quarto standard", executivo: "Quarto executivo", familiar: "Quarto familiar", suite: "Suite" },
     SERV = ["Wi-Fi", "Ar condicionado", "Pequeno-almoço", "Estacionamento", "Piscina", "Restaurante", "Gerador", "Água quente", "Segurança 24h", "Transfer do aeroporto"],
     PG = 12, F = { page: 1, serv: [] }, $ = function (i) { return document.getElementById(i); };
@@ -22,7 +22,7 @@
   }
   function dev() { var w = innerWidth; return w < 768 ? "telemovel" : w < 1100 ? "tablet" : "computador"; }
   function ev(id, t) { try { Promise.resolve(sb.rpc("registar_evento_alojamento", { p_alojamento: id, p_tipo: t, p_dispositivo: dev() })).catch(function () {}); } catch (e) {} }
-  function falha(e) { return /(relation|schema cache|does not exist|42P01|PGRST)/i.test((e.message || "") + (e.code || "")) ? "Esta secção ainda não está ativa. Volta daqui a pouco." : e.message; }
+  function falha(e) { return /(relation .* does not exist|could not find the table|42P01|PGRST205)/i.test((e.message || "") + " " + (e.code || "")) ? "Esta secção ainda não está ativa. Volta daqui a pouco." : e.message; }
   function nr(n) { var d = String(n || "").replace(/\D/g, ""); if (d.indexOf("00") === 0) d = d.slice(2); return d.length === 9 ? "244" + d : d; }
 
   function card(a) {
@@ -66,7 +66,7 @@
     var rs = $("rs"); if (!rs) return;
     rs.innerHTML = '<div class="box mut">A procurar…</div>';
     var cj = F.pmin || F.pmax || F.cap, p = F.page || 1,
-      q = sb.from("alojamentos").select("id,tipo,nome,logotipo,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)" + (cj ? ",quartos!inner(id)" : ""), { count: "exact" }).eq("estado", "publicado")
+      q = sb.from("alojamentos").select("id,tipo,nome," + (SEMLOGO ? "" : "logotipo,") + "provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)" + (cj ? ",quartos!inner(id)" : ""), { count: "exact" }).eq("estado", "publicado")
         .order("ordem", { referencedTable: "alojamento_fotografias" }).limit(1, { referencedTable: "alojamento_fotografias" });
     if (F.prov) q = q.eq("provincia", F.prov);
     if (F.mun) q = q.ilike("municipio", "%" + F.mun.replace(/[%_,()]/g, "") + "%");
@@ -79,6 +79,7 @@
     }
     if (F.serv.length) q = q.contains("servicos", F.serv);
     var r = await q.order("criado", { ascending: false }).range((p - 1) * PG, p * PG - 1);
+    if (r.error && !SEMLOGO && /logotipo/i.test(r.error.message || "")) { SEMLOGO = true; return pesquisa(); }
     if (!$("rs")) return;
     if (r.error) { rs.innerHTML = '<div class="box msg">' + esc(falha(r.error)) + "</div>"; return; }
     var n = r.count || 0, pgs = Math.max(1, Math.ceil(n / PG));
@@ -162,8 +163,9 @@
   }
   async function home(el) {
     if (!el) return;
-    var r = await sb.from("alojamentos").select("id,tipo,nome,logotipo,provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)").eq("estado", "publicado")
+    var r = await sb.from("alojamentos").select("id,tipo,nome," + (SEMLOGO ? "" : "logotipo,") + "provincia,municipio,preco_desde,livres_total,disponibilidade_em,alojamento_fotografias(caminho,ordem)").eq("estado", "publicado")
       .order("ordem", { referencedTable: "alojamento_fotografias" }).limit(1, { referencedTable: "alojamento_fotografias" }).order("criado", { ascending: false }).limit(4);
+    if (r.error && !SEMLOGO && /logotipo/i.test(r.error.message || "")) { SEMLOGO = true; return home(el); }
     if (!document.body.contains(el)) return;
     var lk = 'style="color:var(--g);font-weight:600"';
     if (r.error || !r.data || !r.data.length) {

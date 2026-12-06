@@ -12,7 +12,7 @@
     document.head.appendChild(s);
   }
   function dt(x) { return x ? new Date(x).toLocaleString("pt-PT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
-  function falha(e) { return /(relation|schema cache|does not exist|42P01|PGRST20)/i.test((e.message || "") + (e.code || "")) ? "Esta secção ainda não está ativa." : e.message; }
+  function falha(e) { return /(relation .* does not exist|could not find the table|42P01|PGRST205)/i.test((e.message || "") + " " + (e.code || "")) ? "Esta secção ainda não está ativa." : e.message; }
   function msg(id, t, ok) { var m = $(id); if (m) { m.className = "msg" + (ok ? " ok" : ""); m.textContent = t; } }
   function one(x) { return Array.isArray(x) ? x[0] : x; }
   function crumb(sub) { return '<div class="crumb"><a href="#/conta">Conta</a> › <a href="#/meus-alojamentos">Meus alojamentos</a>' + (sub ? " › " + esc(sub) : "") + "</div>"; }
