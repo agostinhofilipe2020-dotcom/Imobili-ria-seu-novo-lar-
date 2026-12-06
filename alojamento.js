@@ -104,6 +104,7 @@
       '<div class="alm ph" style="aspect-ratio:16/10">' + (fs[0] ? '<img id="amg" src="' + foto(fs[0].caminho) + '" alt="' + esc(a.nome) + '">' : "") + "</div>" +
       (fs.length > 1 ? '<div class="alg" id="ag">' + fs.map(function (f) { return '<img src="' + foto(f.caminho) + '" alt="" loading="lazy">'; }).join("") + "</div>" : "") +
       '<div class="box" style="margin-top:14px"><span class="alchip">' + esc(TIPO[a.tipo] || "") + "</span><h1 style=\"margin:4px 0\">" + esc(a.nome) + '</h1><div class="mut">' + esc(a.municipio) + ", " + esc(a.provincia) + (a.endereco ? " · " + esc(a.endereco) : "") + '</div><div class="ft" style="margin-top:8px">' + disp(a.livres_total, a.disponibilidade_em) + '</div><div class="p" style="margin-top:4px">' + (a.preco_desde != null ? "Desde " + kz(a.preco_desde) + " / noite" : "Preço sob consulta") + "</div></div>" +
+      '<button class="btn out" id="ash" type="button" style="width:100%;margin-bottom:12px">Partilhar este alojamento</button>' +
       '<div class="box" id="ct"><h2 style="margin-top:0">Contactos</h2><div id="ctb" class="mut">A carregar…</div></div>' +
       (a.descricao ? '<div class="box"><h2 style="margin-top:0">Sobre</h2><p style="white-space:pre-line;margin:0">' + esc(a.descricao) + "</p></div>" : "") +
       '<section style="margin-top:0"><h2>Quartos e preços</h2>' + (qs.length ? qs.map(function (x) {
@@ -118,6 +119,13 @@
     if ($("ag")) $("ag").onclick = function (e) { if (e.target.tagName === "IMG" && $("amg")) $("amg").src = e.target.src; };
     ev(id, "visita");
     contacto(a);
+    $("ash").onclick = async function () {
+      var b = this, u = location.origin + "/#/alojamento/" + id, t = a.nome + " · " + a.municipio + (a.preco_desde != null ? " · desde " + kz(a.preco_desde) + " / noite" : "");
+      try {
+        if (navigator.share) { await navigator.share({ title: a.nome, text: t, url: u }); return; }
+        await navigator.clipboard.writeText(t + "\n" + u); b.textContent = "Link copiado ✓"; setTimeout(function () { b.textContent = "Partilhar este alojamento"; }, 2000);
+      } catch (e) {}
+    };
     $("adn").onclick = async function () {
       if (typeof U === "undefined" || !U) { location.hash = "#/entrar"; return; }
       var m = prompt("Motivo da denúncia:"); if (!m) return;

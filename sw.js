@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const CACHE_NAME = 'seu-novo-lar-static-v1';
+const CACHE_NAME = 'seu-novo-lar-static-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -57,8 +57,22 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache-first apenas para ficheiros estáticos do próprio site.
-  if (request.destination === 'image' || request.destination === 'style' || request.destination === 'script' || url.pathname.endsWith('.webmanifest')) {
+  // Scripts e estilos: rede primeiro (as atualizações chegam logo); a cache serve só se estiveres sem ligação.
+  if (request.destination === 'script' || request.destination === 'style') {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        }
+        return response;
+      }).catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Cache-first apenas para imagens e manifesto do próprio site.
+  if (request.destination === 'image' || url.pathname.endsWith('.webmanifest')) {
     event.respondWith(
       caches.match(request).then(cached => {
         if (cached) return cached;
