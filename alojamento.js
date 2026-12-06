@@ -114,12 +114,21 @@
           '<div style="margin-top:6px">' + disp(d ? d.livres : null, d && d.atualizado_em) + "</div></div>";
       }).join("") : '<div class="box mut">O estabelecimento ainda não registou quartos.</div>') + "</section>" +
       ((a.servicos || []).length ? '<div class="box"><h2 style="margin-top:0">Serviços</h2>' + a.servicos.map(function (s) { return '<span class="alchip">' + esc(s) + "</span>"; }).join("") + "</div>" : "") +
-      '<p class="mut" style="margin:14px 0">A disponibilidade é informativa e deve ser confirmada diretamente com o estabelecimento. O Seu Novo Lar não faz reservas nem recebe pagamentos de alojamento.</p>';
+      '<p class="mut" style="margin:14px 0">A disponibilidade é informativa e deve ser confirmada diretamente com o estabelecimento. O Seu Novo Lar não faz reservas nem recebe pagamentos de alojamento.</p><button class="btn out" id="adn" type="button" style="width:100%">Denunciar este anúncio</button><div class="msg" id="adm" role="alert"></div>';
     if ($("ag")) $("ag").onclick = function (e) { if (e.target.tagName === "IMG" && $("amg")) $("amg").src = e.target.src; };
     ev(id, "visita");
     contacto(a);
+    $("adn").onclick = async function () {
+      if (typeof U === "undefined" || !U) { location.hash = "#/entrar"; return; }
+      var m = prompt("Motivo da denúncia:"); if (!m) return;
+      if (m.trim().length < 5) { alert("Explica o motivo em poucas palavras (mínimo 5 letras)."); return; }
+      var x = await sb.from("alojamento_denuncias").insert({ alojamento_id: id, denunciante_id: U.id, motivo: m.trim().slice(0, 500) }), e = $("adm");
+      e.className = "msg" + (x.error ? "" : " ok");
+      e.textContent = x.error ? (x.error.code === "23505" ? "Já enviaste uma denúncia que está a ser analisada." : /row-level|policy/i.test(x.error.message) ? "Não é possível denunciar este anúncio." : x.error.message) : "Denúncia enviada. Uma denúncia não prova fraude; será analisada.";
+    };
     if (typeof U !== "undefined" && U) {
       var pg = await sb.rpc("pode_gerir_alojamento", { p_id: id }), cr = A.querySelector(".crumb");
+      if (pg.data === true && $("adn")) $("adn").remove();
       if (pg.data === true && cr && $("ctb")) {
         var bn = document.createElement("div"); bn.className = "box"; bn.style.cssText = "border:2px solid var(--g)";
         bn.innerHTML = "<b>Este estabelecimento é teu</b>" + (a.estado !== "publicado" ? '<div class="mut">Estado: ' + esc(a.estado) + "</div>" : "") + '<a class="btn" href="#/gerir-alojamento/' + id + '/disp" style="width:100%;margin-top:10px">Atualizar disponibilidade</a><div class="row" style="grid-template-columns:1fr 1fr;margin-top:8px"><a class="btn out" href="#/gerir-alojamento/' + id + '/quartos">Quartos e preços</a><a class="btn out" href="#/alojamento-editar/' + id + '">Editar dados</a></div>';
