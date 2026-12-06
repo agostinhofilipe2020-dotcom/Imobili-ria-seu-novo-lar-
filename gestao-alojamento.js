@@ -93,7 +93,7 @@
   }
 
   /* ---------- PAINEL ---------- */
-  var TABS = [["geral", "Visão geral"], ["quartos", "Quartos"], ["disp", "Disponibilidade"], ["fotos", "Fotografias"], ["dados", "Dados"]];
+  var TABS = [["geral", "Visão geral"], ["quartos", "Quartos"], ["disp", "Disponibilidade"], ["fotos", "Fotografias"], ["gerentes", "Gerentes"], ["dados", "Dados"]];
   async function painel(id) {
     css();
     A.innerHTML = '<div class="box mut">A carregar…</div>';
@@ -104,7 +104,7 @@
     $("gt2").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; TAB = b.dataset.t; [].forEach.call($("gt2").children, function (x) { x.setAttribute("aria-pressed", x === b); }); aba(a); };
     aba(a);
   }
-  function aba(a) { $("pt").onclick = null; var f = { geral: geral, quartos: quartos, disp: disp, fotos: fotos, dados: dados }[TAB]; $("pt").innerHTML = '<div class="box mut">A carregar…</div>'; f(a); }
+  function aba(a) { $("pt").onclick = null; var f = { geral: geral, quartos: quartos, disp: disp, fotos: fotos, gerentes: gerentes, dados: dados }[TAB]; $("pt").innerHTML = '<div class="box mut">A carregar…</div>'; f(a); }
 
   async function geral(a, dias) {
     dias = dias || 30;
@@ -222,6 +222,51 @@
     };
   }
 
+  /* ----- gerentes (só o proprietário; o servidor volta a verificar) ----- */
+  async function gerentes(a) {
+    var p = $("pt"), adm = PF && PF.papel === "admin";
+    if (a.dono_id !== U.id && !adm) { p.innerHTML = '<div class="box mut">Só o proprietário pode gerir os gerentes deste estabelecimento.</div>'; return; }
+    var r = await sb.rpc("listar_gestores", { p_alojamento: a.id }); if (!$("pt")) return;
+    if (r.error) { p.innerHTML = '<div class="box msg">' + esc(falha(r.error)) + "</div>"; return; }
+    p.innerHTML = '<p class="mut" style="margin:0 0 10px">Um gerente pode atualizar quartos, preços, disponibilidade e fotografias. Não pode adicionar outros gerentes. A pessoa precisa de ter conta no Seu Novo Lar.</p>' +
+      (r.data.length ? r.data.map(function (g) { return '<div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>' + esc(g.nome || "Sem nome") + '</b><div class="mut">' + esc(g.email || "") + '</div></div><button class="btn out" type="button" data-r="' + g.utilizador_id + '">Remover</button></div>'; }).join("") : '<div class="box mut">Ainda não há gerentes.</div>') +
+      '<form class="box" id="gg" novalidate><div class="fld"><label for="ge2">E-mail da conta do gerente</label><input id="ge2" type="email" inputmode="email" autocapitalize="off" autocomplete="off"></div><div class="msg" id="gm3" role="alert"></div><button class="btn" type="submit" style="width:100%">Adicionar gerente</button></form>';
+    p.onclick = async function (e) {
+      var b = e.target.closest("button[data-r]"); if (!b || !confirm("Remover este gerente?")) return;
+      var x = await sb.rpc("remover_gestor", { p_alojamento: a.id, p_utilizador: b.dataset.r }); if (x.error) alert(falha(x.error)); else gerentes(a);
+    };
+    $("gg").onsubmit = async function (e) {
+      e.preventDefault(); var em = $("ge2").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(em)) { msg("gm3", "Indica um e-mail válido."); return; }
+      var x = await sb.rpc("adicionar_gestor", { p_alojamento: a.id, p_email: em });
+      if (x.error) msg("gm3", x.error.message); else gerentes(a);
+    };
+  }
+
+  /* ----- administrador: moderação de alojamentos (separador no painel Admin) ----- */
+  async function admin(ab, m) {
+    var f = admin.f || (admin.f = { estado: "", q: "" }), ES = ["publicado", "suspenso", "correcao_solicitada", "denunciado", "encerrado", "removido"];
+    ab.innerHTML = '<div class="row" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><select id="ase" aria-label="Estado"><option value="">Todos os estados</option>' + ES.map(function (s) { return '<option value="' + s + '"' + (f.estado === s ? " selected" : "") + ">" + EST[s] + "</option>"; }).join("") + '</select><input id="asq" placeholder="Procurar por nome" value="' + esc(f.q) + '"></div><div id="asl" class="mut">A carregar…</div>';
+    var q = sb.from("alojamentos").select("id,nome,tipo,municipio,provincia,estado,motivo_moderacao,criado,alojamentos_contacto(telefone,whatsapp)").order("criado", { ascending: false }).limit(100);
+    if (f.estado) q = q.eq("estado", f.estado); if (f.q) q = q.ilike("nome", "%" + f.q.replace(/[%_,()]/g, "") + "%");
+    var r = await q; if (!$("asl")) return;
+    if (r.error) { $("asl").innerHTML = '<span class="msg">' + esc(falha(r.error)) + "</span>"; return; }
+    $("asl").className = "";
+    $("asl").innerHTML = r.data.length ? r.data.map(function (a) {
+      var c = one(a.alojamentos_contacto) || {}, b = function (k, t, cl) { return '<button class="btn ' + (cl || "out") + '" style="min-height:36px;padding:0 10px;margin:2px" type="button" data-s="' + k + '" data-i="' + a.id + '">' + t + "</button>"; };
+      return '<div class="box" style="margin-bottom:8px"><b><a href="#/alojamento/' + a.id + '" style="text-decoration:underline">' + esc(a.nome) + '</a></b> <span class="tag" style="position:static;display:inline-block">' + esc(EST[a.estado] || a.estado) + '</span><div class="mut">' + esc((window.ALOJ && ALOJ.TIPO[a.tipo]) || "") + " · " + esc(a.municipio) + ", " + esc(a.provincia) + " · " + new Date(a.criado).toLocaleDateString("pt-PT") + "</div>" +
+        '<div class="mut">' + esc([c.whatsapp && "WhatsApp " + c.whatsapp, c.telefone && "Tel. " + c.telefone].filter(Boolean).join(" · ") || "Sem contactos") + "</div>" + (a.motivo_moderacao ? '<div class="mut">Motivo: ' + esc(a.motivo_moderacao) + "</div>" : "") +
+        "<div>" + (a.estado !== "publicado" ? b("publicado", "Publicar", "") : "") + (a.estado !== "suspenso" ? b("suspenso", "Suspender") : "") + (a.estado !== "correcao_solicitada" ? b("correcao_solicitada", "Pedir correção") : "") + (a.estado !== "removido" ? b("removido", "Remover") : "") + "</div></div>";
+    }).join("") : "Sem resultados.";
+    $("ase").onchange = function () { f.estado = this.value; admin(ab, m); };
+    $("asq").onchange = function () { f.q = this.value.trim(); admin(ab, m); };
+    $("asl").onclick = async function (e) {
+      var b = e.target.closest("button[data-s]"); if (!b) return;
+      var mot = null; if (b.dataset.s !== "publicado") { mot = prompt("Motivo (será visto pelo estabelecimento):"); if (mot === null) return; if (!mot.trim()) { alert("O motivo é obrigatório."); return; } }
+      var x = await sb.rpc("alterar_alojamento_estado", { p_id: b.dataset.i, p_estado: b.dataset.s, p_motivo: mot }); if (x.error) alert(x.error.message); else admin(ab, m);
+    };
+  }
+
   window.GEST = { rota: function (h) {
     AJ = window.ALOJ;
     var m;
@@ -232,5 +277,5 @@
     else if ((m = h.match(/^\/alojamento-editar\/(.+)$/))) form(m[1]);
     else painel(h.slice(18));
     return true;
-  } };
+  }, admin: admin };
 })();

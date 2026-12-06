@@ -1352,10 +1352,10 @@ var b=document.getElementById("pd");if(b)b.onclick=async function(){b.disabled=t
 /* ---------- ADMIN ---------- */
 var VD=30,AT="pagamentos",CP={},CK=[["preco_subscricao","Preço da subscrição (Kz)","n"],["dias_subscricao","Duração da subscrição (dias)","n"],["preco_destaque","Preço do destaque de 7 dias (Kz)","n"],["instrucoes_transferencia","Transferência bancária: banco, titular, IBAN","t"],["instrucoes_express","Express: número e titular","t"],["instrucoes_referencia","Referência de pagamento (vazio se não usas)","t"]];
 async function admin(){if(!PF||PF.papel!=="admin"){A.innerHTML='<div class="box">Sem permissão de administrador.</div>';return}
-var T=[["pagamentos","Pagamentos"+(PEND?" ("+PEND+")":"")],["denuncias","Denúncias"],["anuncios","Anúncios"],["pedidos","Pedidos de casa"],["subscricoes","Subscrições"],["destaques","Destaques"],["utilizadores","Utilizadores"],["visitas","Visitas"],["config","Configurações"]];
+var T=[["pagamentos","Pagamentos"+(PEND?" ("+PEND+")":"")],["denuncias","Denúncias"],["anuncios","Anúncios"],["pedidos","Pedidos de casa"],["subscricoes","Subscrições"],["destaques","Destaques"],["utilizadores","Utilizadores"],["alojamentos","Alojamentos"],["visitas","Visitas"],["config","Configurações"]];
 A.innerHTML='<div class="box"><h1>Painel administrativo</h1><div class="row" id="at" style="margin-bottom:10px">'+T.map(function(t){return '<button class="btn '+(AT===t[0]?"":"out")+'" type="button" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("")+'</div><div class="msg" id="m" role="alert"></div><div class="tw" id="ab">A carregar…</div></div>';
 var ab=document.getElementById("ab"),W=function(r){return new Date(r).toLocaleDateString("pt-PT")},bd=function(s){return '<span class="badge s-'+esc(s)+'">'+esc(s)+'</span>'},bt=function(c,a,i,t){return '<button class="btn '+c+'" style="min-height:36px;padding:0 10px;margin:2px" type="button" data-a="'+a+'" data-i="'+i+'">'+t+'</button>'};
-if(AT==="visitas"){ab.innerHTML=dvSkel();var r=await sb.rpc("painel_visitas",{p_dias:VD});
+if(AT==="alojamentos"){if(window.GEST)GEST.admin(ab,document.getElementById("m"));else ab.textContent="Módulo indisponível.";return}if(AT==="visitas"){ab.innerHTML=dvSkel();var r=await sb.rpc("painel_visitas",{p_dias:VD});
 if(r.error){ab.innerHTML=dvErro(r.error.message,VD);return}
 var D=r.data||{};ab.innerHTML=dvHtml(D,VD);dvBind(ab,D)}
 if(AT==="config"){var r=await sb.from("config").select("chave,valor");if(r.error){ab.innerHTML='<span class="msg">'+esc(r.error.message)+'</span>';return}
